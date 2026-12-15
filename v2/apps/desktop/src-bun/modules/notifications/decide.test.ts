@@ -19,6 +19,7 @@ const ALL_ON: NotifyPrefs = {
   turnDone: true,
   routineDone: true,
   doneAfterSeconds: 45,
+  sound: true,
 }
 
 const AWAY: Presence = { focused: false, agentId: null, at: 0 }

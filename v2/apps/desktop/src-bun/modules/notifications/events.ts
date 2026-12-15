@@ -58,6 +58,7 @@ export interface NotifyPrefs {
   readonly turnDone: boolean
   readonly routineDone: boolean
   readonly doneAfterSeconds: number
+  readonly sound: boolean
 }
 
 /** Whether the person is at the window, and what they are looking at. */

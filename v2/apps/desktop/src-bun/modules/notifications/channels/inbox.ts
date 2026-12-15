@@ -1,5 +1,6 @@
 import type {
   Channel,
+  Delivery,
   DeliveryResult,
 } from '@bun/modules/notifications/channels/registry'
 import type { StoredNotification } from '@bun/modules/notifications/store'
@@ -17,8 +18,11 @@ export const inboxChannel: Channel = {
   id: 'inbox',
   caps: { replace: false, needsWebview: false, richBody: true },
   available: () => Promise.resolve(true),
-  deliver: (notification: StoredNotification): Promise<DeliveryResult> => {
-    publishApp({ type: 'notification', notification })
+  deliver: (
+    notification: StoredNotification,
+    delivery: Delivery,
+  ): Promise<DeliveryResult> => {
+    publishApp({ type: 'notification', notification, delivery })
     return Promise.resolve({ ok: true })
   },
 }

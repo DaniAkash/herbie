@@ -17,6 +17,18 @@ export interface ChannelCaps {
   readonly richBody: boolean
 }
 
+/**
+ * What this one delivery is, as against what the notification says.
+ *
+ * The channel list travels with it because the relay at the other end of the
+ * app wide stream has to know whether a banner was asked for: a suppressed
+ * event still writes a row, and a row still reaches the window.
+ */
+export interface Delivery {
+  readonly channels: readonly ChannelId[]
+  readonly sound: boolean
+}
+
 export type DeliveryResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly reason: string }
@@ -25,7 +37,10 @@ export interface Channel {
   readonly id: ChannelId
   readonly caps: ChannelCaps
   available(): Promise<boolean>
-  deliver(notification: StoredNotification): Promise<DeliveryResult>
+  deliver(
+    notification: StoredNotification,
+    delivery: Delivery,
+  ): Promise<DeliveryResult>
 }
 
 const registered = new Map<ChannelId, Channel>()

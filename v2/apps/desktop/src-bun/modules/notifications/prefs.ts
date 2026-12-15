@@ -17,6 +17,7 @@ const PREF_KEYS = {
   turnDone: 'notify.turnDone',
   routineDone: 'notify.routineDone',
   doneAfterSeconds: 'notify.doneAfterSeconds',
+  sound: 'notify.sound',
 } as const
 
 /**
@@ -33,6 +34,7 @@ const DEFAULT_PREFS: NotifyPrefs = {
   turnDone: true,
   routineDone: false,
   doneAfterSeconds: 45,
+  sound: true,
 }
 
 export function readPrefs(db: Db): NotifyPrefs {
@@ -57,5 +59,6 @@ export function readPrefs(db: Db): NotifyPrefs {
     doneAfterSeconds: Number.isFinite(seconds)
       ? seconds
       : DEFAULT_PREFS.doneAfterSeconds,
+    sound: flag(PREF_KEYS.sound, DEFAULT_PREFS.sound),
   }
 }

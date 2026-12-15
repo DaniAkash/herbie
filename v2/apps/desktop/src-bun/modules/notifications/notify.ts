@@ -6,6 +6,7 @@ import { desktopChannel } from '@bun/modules/notifications/channels/desktop'
 import { inboxChannel } from '@bun/modules/notifications/channels/inbox'
 import {
   channelsFor,
+  type Delivery,
   registerChannel,
 } from '@bun/modules/notifications/channels/registry'
 import { bodyFor, routeFor, titleFor } from '@bun/modules/notifications/copy'
@@ -18,6 +19,7 @@ import {
 import type {
   AttentionState,
   NotifyEvent,
+  NotifyPrefs,
 } from '@bun/modules/notifications/events'
 import { readPrefs } from '@bun/modules/notifications/prefs'
 import { currentPresence } from '@bun/modules/notifications/presence'
@@ -72,11 +74,13 @@ async function deliver(
   db: Db,
   notification: StoredNotification,
   ids: readonly ChannelId[],
+  prefs: NotifyPrefs,
 ): Promise<void> {
+  const delivery: Delivery = { channels: ids, sound: prefs.sound }
   const results: Partial<Record<ChannelId, string>> = {}
   for (const channel of channelsFor(ids)) {
     try {
-      const outcome = await channel.deliver(notification)
+      const outcome = await channel.deliver(notification, delivery)
       results[channel.id] = outcome.ok ? 'ok' : outcome.reason
     } catch (cause) {
       // One channel failing must not stop the next. The row is written
@@ -136,17 +140,13 @@ export function startNotifications(db: Db): Notifications {
     )
 
   const consider = (event: NotifyEvent, previous: AttentionState): void => {
-    const decision = decide(
-      event,
-      currentPresence(Date.now()),
-      previous,
-      readPrefs(db),
-    )
+    const prefs = readPrefs(db)
+    const decision = decide(event, currentPresence(Date.now()), previous, prefs)
 
     if (!decision.fire) {
       drop(event, decision.because)
       if (!recordsAnyway(decision.because)) return
-      void deliver(db, write(event), ['inbox'])
+      void deliver(db, write(event), ['inbox'], prefs)
       return
     }
 
@@ -154,7 +154,7 @@ export function startNotifications(db: Db): Notifications {
       drop(event, 'no_longer_true')
       return
     }
-    void deliver(db, write(event), decision.channels)
+    void deliver(db, write(event), decision.channels, prefs)
   }
 
   const onRecord = (agentId: string, entry: TranscriptRecord): void => {

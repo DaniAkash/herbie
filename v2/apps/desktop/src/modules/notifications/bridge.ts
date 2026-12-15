@@ -4,10 +4,8 @@ import { useEffect } from 'react'
 import { type AgentsResponse, useAgents } from '@/modules/api/agents.hooks'
 import {
   type Notification,
-  type SettingsResponse,
   useMarkSeen,
   useNotifications,
-  useSettings,
 } from '@/modules/api/notifications.hooks'
 import { queryClient } from '@/modules/api/queryClient'
 import { openStream } from '@/modules/api/stream'
@@ -33,7 +31,11 @@ import {
 const RECONNECT_MS = 1500
 
 type AppSignal =
-  | { type: 'notification'; notification: Notification }
+  | {
+      type: 'notification'
+      notification: Notification
+      delivery: { channels: string[]; sound: boolean }
+    }
   | { type: 'withdraw'; agentId: string }
   | { type: 'attention'; agentId: string; state: string }
 
@@ -47,14 +49,13 @@ const refreshInbox = () =>
  * what happened. Without the agent there is nothing worth guessing: a face in
  * the wrong shape says the wrong thing more clearly than no face at all.
  */
-function intentFor(notification: Notification): NotifyIntent | null {
+function intentFor(
+  notification: Notification,
+  sound: boolean,
+): NotifyIntent | null {
   const agents = queryClient.getQueryData<AgentsResponse>(useAgents.getKey())
   const agent = agents?.agents.find((a) => a.id === notification.agentId)
   if (!agent) return null
-
-  const settings = queryClient.getQueryData<SettingsResponse>(
-    useSettings.getKey(),
-  )
 
   return {
     id: notification.id,
@@ -67,14 +68,19 @@ function intentFor(notification: Notification): NotifyIntent | null {
     kind: notification.kind,
     shape: agent.shape,
     color: agent.color,
-    sound: settings?.settings['notify.sound'] !== '0',
+    sound,
   }
 }
 
 function handle(signal: AppSignal): void {
   if (signal.type === 'notification') {
-    const intent = intentFor(signal.notification)
-    if (intent) void postNotification(intent)
+    // A suppressed event still writes a row and still arrives here, so the
+    // banner is posted only for a delivery that asked for one. Without this
+    // the inbox-only path interrupts the very person it decided not to.
+    if (signal.delivery.channels.includes('desktop')) {
+      const intent = intentFor(signal.notification, signal.delivery.sound)
+      if (intent) void postNotification(intent)
+    }
     void refreshInbox()
     return
   }

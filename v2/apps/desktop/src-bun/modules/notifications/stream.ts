@@ -1,3 +1,4 @@
+import type { Delivery } from '@bun/modules/notifications/channels/registry'
 import type { StoredNotification } from '@bun/modules/notifications/store'
 
 /**
@@ -10,7 +11,12 @@ import type { StoredNotification } from '@bun/modules/notifications/store'
  */
 
 export type AppSignal =
-  | { readonly type: 'notification'; readonly notification: StoredNotification }
+  | {
+      readonly type: 'notification'
+      readonly notification: StoredNotification
+      /** What was asked for, so the relay can tell a row from a banner. */
+      readonly delivery: Delivery
+    }
   | { readonly type: 'withdraw'; readonly agentId: string }
   | {
       readonly type: 'attention'
