@@ -23,10 +23,21 @@ function applied(db: Database): Set<string> {
   return new Set(rows.map((row) => row.name))
 }
 
+/**
+ * Whether the ledger already holds this migration under any name it has had.
+ *
+ * Matching on the aliases as well is what keeps a rename from re-running DDL
+ * against a database that applied the same statements under the old name.
+ */
+function isApplied(migration: Migration, done: ReadonlySet<string>): boolean {
+  if (done.has(migration.name)) return true
+  return migration.aliases?.some((alias) => done.has(alias)) ?? false
+}
+
 /** Migrations this database has not applied yet, in order. */
 export function pendingMigrations(db: Database): readonly Migration[] {
   const done = applied(db)
-  return MIGRATIONS.filter((migration) => !done.has(migration.name))
+  return MIGRATIONS.filter((migration) => !isApplied(migration, done))
 }
 
 export function appliedMigrations(db: Database): readonly string[] {

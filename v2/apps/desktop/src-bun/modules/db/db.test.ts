@@ -60,6 +60,22 @@ describe('opening the database', () => {
     reopened.sqlite.close()
   })
 
+  test('leaves a migration alone when the ledger holds its older name', () => {
+    const path = join(dir, 'herbie.sqlite')
+    const { sqlite } = openDb(path)
+    // The shape migration shipped under one name and was generated under
+    // another. A database recorded under the older one must not run the
+    // ALTER a second time, which sqlite would refuse as a duplicate column.
+    sqlite
+      .query('UPDATE __herbie_migrations SET name = ? WHERE name = ?')
+      .run('0006_add_agent_shape', '0007_add_agent_shape')
+    sqlite.close()
+    const reopened = openDb(path)
+    expect(pendingMigrations(reopened.sqlite)).toHaveLength(0)
+    expect(appliedMigrations(reopened.sqlite)).toContain('0006_add_agent_shape')
+    reopened.sqlite.close()
+  })
+
   test('writes and reads back through drizzle', () => {
     const { db } = openDb(join(dir, 'herbie.sqlite'))
     db.insert(agents)
