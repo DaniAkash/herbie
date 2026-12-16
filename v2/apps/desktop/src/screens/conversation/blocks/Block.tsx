@@ -135,12 +135,7 @@ function Bubble({
           {who}
         </div>
         <MessageBubble variant={mine ? 'tint' : variant}>
-          <MessageBubbleContent
-            className={cn(
-              'max-w-[560px]',
-              mine && 'dark:text-[#28241f] dark:[--muted:#f3f0e9]',
-            )}
-          >
+          <MessageBubbleContent className="max-w-[560px]">
             {record.text}
           </MessageBubbleContent>
         </MessageBubble>
