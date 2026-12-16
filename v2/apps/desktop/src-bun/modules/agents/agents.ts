@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { uniqueSlug } from '@bun/lib/slug'
 import type { Db } from '@bun/modules/db/db'
 import { agents } from '@bun/modules/db/schema/schema'
 import { eq } from 'drizzle-orm'
@@ -8,16 +9,9 @@ import { eq } from 'drizzle-orm'
  * A readable id, from the name, unique within the table.
  *
  * It is also the folder name, which is why it is a slug rather than a uuid:
- * someone looking in ~/.herbie/agents wants to see which agent is which.
+ * someone looking in the agents directory wants to see which agent is which.
  */
 function slugFor(db: Db, name: string): string {
-  const base =
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'agent'
-
   const taken = new Set(
     db
       .select({ id: agents.id })
@@ -25,11 +19,7 @@ function slugFor(db: Db, name: string): string {
       .all()
       .map((row) => row.id),
   )
-  if (!taken.has(base)) return base
-  for (let n = 2; ; n += 1) {
-    const next = `${base}-${n}`
-    if (!taken.has(next)) return next
-  }
+  return uniqueSlug(name, taken, 'agent')
 }
 
 /**

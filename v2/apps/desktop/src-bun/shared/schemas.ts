@@ -82,6 +82,53 @@ export const accessBody = z.object({
   enabled: z.boolean(),
 })
 
+const SERVER_KINDS = ['stdio', 'http'] as const
+
+/**
+ * Whether a target is usable for the kind it is stored under.
+ *
+ * Exported because a partial update carries only what changed, so the kind
+ * and the target are not always in the same request. The route re-checks the
+ * merged row with this, which is the only place both are known for certain.
+ *
+ * Schemes are allowed by name rather than refused by name: `file:` reads the
+ * disk, and `javascript:` and `data:` carry their payload inside the url, so
+ * a denial list is one new scheme away from being wrong.
+ */
+export function targetFitsKind(kind: string, target: string): boolean {
+  if (kind !== 'http') return true
+  try {
+    const url = new URL(target)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+const serverFields = {
+  name: z.string().trim().min(1).max(60),
+  kind: z.enum(SERVER_KINDS),
+  target: z.string().trim().min(1).max(2000),
+  args: z.string().trim().max(2000).default(''),
+}
+
+/** Reported on `target`, because that is the field a person would fix. */
+const WEB_TARGET_ISSUE = {
+  message: 'An http server needs an http or https url',
+  path: ['target'],
+}
+
+export const createServerBody = z
+  .object(serverFields)
+  .refine((body) => targetFitsKind(body.kind, body.target), WEB_TARGET_ISSUE)
+
+export const updateServerBody = z.object({
+  name: serverFields.name.optional(),
+  kind: serverFields.kind.optional(),
+  target: serverFields.target.optional(),
+  args: z.string().trim().max(2000).optional(),
+})
+
 export const cadenceBody = z.object({
   text: z.string().trim().max(200),
 })

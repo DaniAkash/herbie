@@ -1,7 +1,18 @@
 import { agentTools, mcpServers, skills } from '@bun/modules/db/schema/schema'
 import { applyAccess } from '@bun/modules/tools/access'
+import {
+  createServer,
+  deleteServer,
+  readServer,
+  updateServer,
+} from '@bun/modules/tools/servers'
 import type { Deps } from '@bun/server/deps'
-import { accessBody } from '@bun/shared/schemas'
+import {
+  accessBody,
+  createServerBody,
+  targetFitsKind,
+  updateServerBody,
+} from '@bun/shared/schemas'
 import { zValidator } from '@hono/zod-validator'
 import { and, asc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
@@ -26,6 +37,35 @@ export function toolsRoute(deps: Deps) {
         .orderBy(asc(skills.name))
         .all()
       return c.json({ servers, skills: skillRows })
+    })
+    .post('/servers', zValidator('json', createServerBody), (c) => {
+      const body = c.req.valid('json')
+      return c.json({ server: createServer(deps.db, body) }, 201)
+    })
+    .patch('/servers/:id', zValidator('json', updateServerBody), async (c) => {
+      const before = readServer(deps.db, c.req.param('id'))
+      if (!before) return c.json({ error: 'no such server' }, 404)
+
+      const patch = c.req.valid('json')
+      // Checked against the merged row rather than the body: a change to the
+      // target alone arrives without the kind, and a change to the kind alone
+      // arrives without the target.
+      const merged = { ...before, ...patch }
+      if (!targetFitsKind(merged.kind, merged.target)) {
+        return c.json(
+          { error: 'An http server needs an http or https url' },
+          400,
+        )
+      }
+
+      const { server, notes } = await updateServer(deps.db, before, patch)
+      return c.json({ server, notes })
+    })
+    .delete('/servers/:id', async (c) => {
+      const server = readServer(deps.db, c.req.param('id'))
+      if (!server) return c.json({ error: 'no such server' }, 404)
+      const notes = await deleteServer(deps.db, server)
+      return c.json({ deleted: true, notes })
     })
     .get('/access/:agentId', (c) => {
       const rows = deps.db
