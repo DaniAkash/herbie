@@ -65,10 +65,9 @@ export function escalate(
 
   const requestId = request.raw.toolCall.toolCallId
   // Through the session's writer, not straight to the transcript. A
-  // permission is a block the person can see, so it has to count towards the
-  // turn's reported total and move its quiet clock. Written the other way it
-  // left a turn that asked and then stopped looking as though it had
-  // reported nothing, and the no-report fallback fired over the top of it.
+  // permission is a block the person can see, so it has to move the turn's
+  // quiet clock: written the other way, a turn that sat waiting on a card
+  // looked silent to the indicator.
   const record = append({
     kind: 'permission',
     requestId,

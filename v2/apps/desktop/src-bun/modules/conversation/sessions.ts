@@ -51,9 +51,7 @@ export interface TurnState {
   lastPushAt: number
   /** What the live indicator says. Set by the agent, or inferred from a call. */
   activity: string
-  /** Blocks reported so far, which is what the no-report fallback reads. */
-  reported: number
-  /** The agent's own last words, promoted to a block if nothing was reported. */
+  /** What the agent has said this turn, written as one block when it settles. */
   text: string
 }
 
@@ -93,7 +91,7 @@ function target(session: AgentSession) {
   }
 }
 
-/** Writes a block and counts it against the turn, for the fallback. */
+/** Writes a block and moves the turn's quiet clock. */
 export function write(
   db: Db,
   session: AgentSession,
@@ -101,7 +99,6 @@ export function write(
 ): TranscriptRecord {
   const record = writeRecord(db, target(session), draft)
   if (session.current && isBlock(draft.kind)) {
-    session.current.reported += 1
     session.current.lastBlockAt = Date.now()
   }
   return record
@@ -175,10 +172,10 @@ export function sessionFor(db: Db, agent: AgentRow): AgentSession {
     },
     hostTools: {
       serverName: 'herbie',
-      // Two sets on one server. The reporting tools decide what the person
-      // sees; the routine tools decide what the agent does when nobody is
-      // watching. Both are fixed at session/new, which is why the version
-      // above hashes their names.
+      // Two sets on one server. One pair covers what a reply cannot express;
+      // the routine tools decide what the agent does when nobody is watching.
+      // Both are fixed at session/new, which is why the version above hashes
+      // their names.
       tools: {
         ...reportingTools({
           append: (draft) => write(db, session, draft),
