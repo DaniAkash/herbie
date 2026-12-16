@@ -57,7 +57,10 @@ function splitArgs(line: string): string[] {
 function secretsOf(raw: string): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(raw)
+    // An array is an object and is not a map, so it is checked for by name
+    // rather than left to pass through as one.
     if (typeof parsed !== 'object' || parsed === null) return {}
+    if (Array.isArray(parsed)) return {}
     return parsed as Record<string, string>
   } catch {
     return {}

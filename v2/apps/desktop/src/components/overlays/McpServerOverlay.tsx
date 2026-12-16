@@ -5,8 +5,14 @@ import { useState } from 'react'
 import { ChevronLeft } from '@/components/animate-ui/icons/chevron-left'
 import { TextField } from '@/components/form/TextField'
 import { DeleteServerDialog } from '@/components/overlays/DeleteServerDialog'
+import {
+  parseSecrets,
+  readSecrets,
+  writeSecrets,
+} from '@/components/overlays/mcp-server.secrets'
 import { Overlay } from '@/components/shell/Overlay'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import {
   type ToolsResponse,
@@ -53,13 +59,23 @@ type Kind = 'stdio' | 'http'
  * disabled without a reason reads as broken, which is the thing this whole
  * form used to be.
  */
-function blockedBecause(name: string, kind: Kind, target: string) {
+function blockedBecause(
+  name: string,
+  kind: Kind,
+  target: string,
+  secrets: string,
+) {
   if (!name.trim()) return 'Give it a name.'
   if (!target.trim()) {
     return kind === 'stdio' ? 'Give it a command.' : 'Give it a url.'
   }
   if (!targetFitsKind(kind, target.trim())) {
     return 'An http server needs an http or https url.'
+  }
+  const bad = parseSecrets(secrets, kind === 'stdio' ? 'env' : 'headers').bad
+  if (bad !== null) {
+    const shape = kind === 'stdio' ? 'NAME=value' : 'Name: value'
+    return `This line is not ${shape}: ${bad}`
   }
   return null
 }
@@ -72,13 +88,25 @@ function ServerForm({ existing }: { existing?: Server }) {
   const [name, setName] = useState(existing?.name ?? '')
   const [target, setTarget] = useState(existing?.target ?? '')
   const [args, setArgs] = useState(existing?.args ?? '')
+  // One field for both, because only one of the two applies at a time and
+  // switching kind is a correction rather than a second server.
+  const [secrets, setSecrets] = useState(() =>
+    existing === undefined
+      ? ''
+      : writeSecrets(
+          readSecrets(
+            existing.kind === 'http' ? existing.headers : existing.env,
+          ),
+          existing.kind === 'http' ? 'headers' : 'env',
+        ),
+  )
   const [confirming, setConfirming] = useState(false)
 
   const create = useCreateServer()
   const update = useUpdateServer()
   const remove = useDeleteServer()
 
-  const blocked = blockedBecause(name, kind, target)
+  const blocked = blockedBecause(name, kind, target, secrets)
   const saving = create.isPending || update.isPending
   const failed = create.isError || update.isError || remove.isError
 
@@ -86,11 +114,17 @@ function ServerForm({ existing }: { existing?: Server }) {
 
   const save = async () => {
     if (blocked || saving) return
+    const parsed = parseSecrets(secrets, kind === 'stdio' ? 'env' : 'headers')
     const body = {
       name: name.trim(),
       kind,
       target: target.trim(),
       args: args.trim(),
+      // The pair the kind does not use is cleared rather than left behind: a
+      // url server that used to be a command one must not keep sending the
+      // old environment.
+      env: kind === 'stdio' ? parsed.secrets : {},
+      headers: kind === 'http' ? parsed.secrets : {},
     }
     // Closed only after the write lands. Closing first is what made the old
     // form look like it had saved when nothing had been sent at all, and the
@@ -156,6 +190,8 @@ function ServerForm({ existing }: { existing?: Server }) {
           onTarget={setTarget}
           onArgs={setArgs}
         />
+
+        <Secrets kind={kind} value={secrets} onChange={setSecrets} />
 
         <Message failed={failed} blocked={blocked} />
       </div>
@@ -231,6 +267,43 @@ function Target({
       <TextField label="Command" value={target} onChange={onTarget} />
       <TextField label="Arguments" value={args} onChange={onArgs} />
     </>
+  )
+}
+
+/**
+ * Whatever the server needs to authenticate, as one pair per line.
+ *
+ * A textarea rather than a row of fields because the number of pairs is not
+ * known, and because pasting a block of them is how people actually have
+ * them to hand.
+ */
+function Secrets({
+  kind,
+  value,
+  onChange,
+}: {
+  kind: Kind
+  value: string
+  onChange: (next: string) => void
+}) {
+  const stdio = kind === 'stdio'
+  return (
+    <div>
+      <span className="mb-1.5 block font-medium text-[12.5px] text-ink-2">
+        {stdio ? 'Environment' : 'Headers'}
+      </span>
+      <Textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={stdio ? 'NAME=value' : 'Name: value'}
+        spellCheck={false}
+        className="min-h-20 font-mono text-[12.5px]"
+      />
+      <p className="mt-1.5 text-[12px] text-ink-3">
+        One per line. Stored as written and copied into the config file of every
+        agent this server is switched on for.
+      </p>
+    </div>
   )
 }
 

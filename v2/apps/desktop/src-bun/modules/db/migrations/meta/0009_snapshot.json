@@ -50,12 +50,8 @@
           "name": "agent_rules_agent_id_agents_id_fk",
           "tableFrom": "agent_rules",
           "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -108,11 +104,7 @@
       "indexes": {
         "agent_tools_agent_kind_ref": {
           "name": "agent_tools_agent_kind_ref",
-          "columns": [
-            "agent_id",
-            "kind",
-            "ref_id"
-          ],
+          "columns": ["agent_id", "kind", "ref_id"],
           "isUnique": true
         }
       },
@@ -121,12 +113,8 @@
           "name": "agent_tools_agent_id_agents_id_fk",
           "tableFrom": "agent_tools",
           "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -468,17 +456,12 @@
       "indexes": {
         "notifications_agent": {
           "name": "notifications_agent",
-          "columns": [
-            "agent_id",
-            "created_at"
-          ],
+          "columns": ["agent_id", "created_at"],
           "isUnique": false
         },
         "notifications_seen": {
           "name": "notifications_seen",
-          "columns": [
-            "seen_at"
-          ],
+          "columns": ["seen_at"],
           "isUnique": false
         }
       },
@@ -487,12 +470,8 @@
           "name": "notifications_agent_id_agents_id_fk",
           "tableFrom": "notifications",
           "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -596,10 +575,7 @@
       "indexes": {
         "routine_runs_slot": {
           "name": "routine_runs_slot",
-          "columns": [
-            "routine_id",
-            "due_at"
-          ],
+          "columns": ["routine_id", "due_at"],
           "isUnique": true
         }
       },
@@ -608,12 +584,8 @@
           "name": "routine_runs_routine_id_routines_id_fk",
           "tableFrom": "routine_runs",
           "tableTo": "routines",
-          "columnsFrom": [
-            "routine_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["routine_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -621,12 +593,8 @@
           "name": "routine_runs_agent_id_agents_id_fk",
           "tableFrom": "routine_runs",
           "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -727,12 +695,8 @@
           "name": "routines_agent_id_agents_id_fk",
           "tableFrom": "routines",
           "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -945,12 +909,8 @@
           "name": "transcript_cursors_agent_id_agents_id_fk",
           "tableFrom": "transcript_cursors",
           "tableTo": "agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
