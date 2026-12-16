@@ -35,8 +35,8 @@ function harness(
   }
 }
 
-describe('the reporting vocabulary', () => {
-  test('is exactly the nine tools the brief names', () => {
+describe('the host tools', () => {
+  test('are exactly the pair the brief names', () => {
     const tools = reportingTools(harness())
     expect(Object.keys(tools).sort()).toEqual([...REPORTING_TOOL_NAMES].sort())
   })
@@ -49,18 +49,6 @@ describe('the reporting vocabulary', () => {
       // so an empty one is a broken tool rather than a tidy one.
       expect(tool.description.length, name).toBeGreaterThan(80)
     }
-  })
-
-  test('say writes the block it was given', async () => {
-    const ctx = harness()
-    const result = await reportingTools(ctx).say?.execute(
-      { text: 'Five drafts. Two are worth posting.' },
-      context(),
-    )
-    expect(result).toBe('shown')
-    expect(ctx.written).toEqual([
-      { kind: 'say', text: 'Five drafts. Two are worth posting.' },
-    ])
   })
 
   test('set_activity changes the label without writing a block', async () => {
@@ -87,44 +75,11 @@ describe('the reporting vocabulary', () => {
     expect(ctx.written[0]).toMatchObject({ kind: 'ask', answers: null })
   })
 
-  test('show_tasks refuses the status that animates itself', () => {
-    const tool = reportingTools(harness()).show_tasks
-    expect(() =>
-      tool?.execute(
-        { rows: [{ label: 'Draft', status: 'sequence' }] },
-        context(),
-      ),
-    ).toThrow()
-  })
-
-  test('show_insight refuses a chart kind nothing renders', () => {
-    const tool = reportingTools(harness()).show_insight
-    expect(() =>
-      tool?.execute(
-        {
-          title: 'Reach',
-          pages: [
-            {
-              kind: 'sankey',
-              heading: 'Flow',
-              prose: 'where it went',
-              series: [
-                { label: 'a', value: 1 },
-                { label: 'b', value: 2 },
-              ],
-            },
-          ],
-        },
-        context(),
-      ),
-    ).toThrow()
-  })
-
   test('a tool rejects an argument of the wrong type', () => {
     // The provider validates too, and this is the second line: a number that
     // got through would otherwise be written into the transcript as one and
     // break the renderer rather than the call.
-    const tool = reportingTools(harness()).say
+    const tool = reportingTools(harness()).set_activity
     expect(() => tool?.execute({ text: 42 }, context())).toThrow()
   })
 })
@@ -140,9 +95,9 @@ describe('the brief', () => {
     ],
   }
 
-  test('carries the reporting rule, the brief and both rule kinds', () => {
+  test('carries the reply rule, the brief and both rule kinds', () => {
     const document = briefDocument(input)
-    expect(document).toContain('How you report')
+    expect(document).toContain('How you reply')
     expect(document).toContain('Draft social posts')
     expect(document).toContain('posting anything publicly')
     expect(document).toContain('reading my repositories')

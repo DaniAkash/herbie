@@ -4,49 +4,26 @@ import {
   MessageBubbleContent,
   MessageSideContext,
 } from '@/components/agent/MessageBubble'
+import { AnswerText } from '@/screens/conversation/blocks/AnswerText'
 
 export type Said = Extract<TranscriptRecord, { kind: 'say' }>
 
 /**
- * A `say` block: plain text, shown whole.
+ * What the agent said, in the thread's own bubble.
  *
- * The plain one of the two text surfaces. A greeting or a one-line reply is
- * a chat message, and dressing it in an action row, a sources toggle and a
- * list of questions nobody asked makes it look like a research result.
- *
- * The block also arrives complete, so revealing it a word at a time would be
- * animation pretending to be transport, delaying an answer the app already
- * has. An agent delivering a long answer in parts calls `say` more than once,
- * which is what the tool asks it to do anyway.
- *
- * `explain` is the surface for an answer that earns the chrome.
+ * One surface rather than the two the reporting vocabulary needed, because
+ * there is no longer a difference between a greeting and a researched answer
+ * worth drawing differently: both are something the agent wrote, and markdown
+ * already carries the difference between a sentence and a document.
  */
 export function Say({ record }: { record: Said }) {
   return (
     <MessageSideContext.Provider value="start">
-      <div className="grid gap-1.5">
-        <MessageBubble variant="soft">
-          <MessageBubbleContent className="max-w-[560px] whitespace-pre-wrap">
-            {record.text}
-          </MessageBubbleContent>
-        </MessageBubble>
-        {record.fallback ? <FallbackSeam /> : null}
-      </div>
+      <MessageBubble variant="soft">
+        <MessageBubbleContent className="max-w-[560px]">
+          <AnswerText>{record.text}</AnswerText>
+        </MessageBubbleContent>
+      </MessageBubble>
     </MessageSideContext.Provider>
-  )
-}
-
-/**
- * The visible seam on a promoted block.
- *
- * A turn that reported nothing has its final text promoted into a `say`, and
- * that is marked rather than hidden. If this appears often the reporting
- * contract is not landing, and a silent fallback would look like it worked.
- */
-function FallbackSeam() {
-  return (
-    <span className="text-[11.5px] text-ink-3">
-      Said outside the reporting tools, shown here so nothing is lost.
-    </span>
   )
 }

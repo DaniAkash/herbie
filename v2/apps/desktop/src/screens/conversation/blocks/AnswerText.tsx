@@ -1,54 +1,24 @@
 import { useState } from 'react'
 import { Streamdown } from 'streamdown'
-import {
-  countedSources,
-  webHref,
-} from '@/screens/conversation/blocks/answer-text.helpers'
 import { MARKDOWN } from '@/screens/conversation/blocks/answer-text.markdown'
 
 /**
- * A researched answer: markdown, its sources, and what to ask next.
+ * What the agent said, as markdown.
  *
- * Built from the registry's `StreamingText`, keeping its action row, source
- * chips and follow-up list, and replacing the thing at its centre. That
- * component owned a word counter and a timer, so it revealed text rather
- * than rendering it: the reveal replayed from zero on every mount, which
- * re-typed settled answers as the thread scrolled, and its tokens were
- * whitespace-split words, so markdown arrived as literal asterisks.
+ * Built from the registry's `StreamingText`, keeping its copy action and
+ * replacing the thing at its centre. That component owned a word counter and
+ * a timer, so it revealed text rather than rendering it: the reveal replayed
+ * from zero on every mount, which re-typed settled answers as the thread
+ * scrolled, and its tokens were whitespace-split words, so markdown arrived
+ * as literal asterisks.
  *
- * A block is written by one tool call and arrives whole, so there is no
+ * A record is written when its turn settles and arrives whole, so there is no
  * stream to follow. `mode="static"` says exactly that to streamdown, and
  * there is deliberately no `animated`: its rule is that newly mounted spans
  * animate, which on a first render is all of them, and that is the mount
  * replay again under another name.
  */
-
-export interface AnswerSource {
-  readonly name: string
-  readonly domain: string
-  readonly href: string
-  readonly image: string
-}
-
-export function AnswerText({
-  children,
-  sources = [],
-  followUps = [],
-  sourcesLabel,
-  followUpsLabel = 'You might ask',
-  onFollowUp,
-}: {
-  /** The answer, as markdown. */
-  children: string
-  sources?: readonly AnswerSource[]
-  followUps?: readonly string[]
-  /** Overrides the counted default, for a caller that counts differently. */
-  sourcesLabel?: string
-  followUpsLabel?: string
-  onFollowUp?: (text: string, index: number) => void
-}) {
-  const [sourcesOpen, setSourcesOpen] = useState(false)
-
+export function AnswerText({ children }: { children: string }) {
   return (
     <div className="w-full">
       <Streamdown
@@ -60,111 +30,20 @@ export function AnswerText({
       >
         {children}
       </Streamdown>
-
-      {sources.length > 0 ? (
-        <>
-          <div className="mt-2 flex items-center gap-0.5">
-            <CopyButton text={children} />
-            <button
-              type="button"
-              aria-expanded={sourcesOpen}
-              onClick={() => setSourcesOpen((open) => !open)}
-              className="ml-1.5 flex items-center gap-1.5 rounded-[6px] px-1 py-0.5 text-left transition-colors duration-150 hover:bg-hover"
-            >
-              <span className="flex -space-x-1">
-                {sources.map((source) => (
-                  <img
-                    key={source.domain}
-                    src={source.image}
-                    alt=""
-                    className="source-avatar size-3.5 rounded-full bg-surface shadow-[0_0_0_1.5px_var(--canvas)]"
-                  />
-                ))}
-              </span>
-              <span className="text-[12px] text-ink-2">
-                {sourcesLabel ?? countedSources(sources.length)}
-              </span>
-            </button>
-          </div>
-
-          <div
-            className="grid transition-[grid-template-rows,opacity] duration-300"
-            style={{
-              gridTemplateRows: sourcesOpen ? '1fr' : '0fr',
-              opacity: sourcesOpen ? 1 : 0,
-              transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
-            }}
-          >
-            <div className="overflow-hidden">
-              <div className="mt-1.5 flex flex-col rounded-[10px] bg-inset p-1 shadow-hairline">
-                {sources.map((source) => (
-                  <a
-                    key={source.domain}
-                    href={webHref(source.href)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-2 rounded-[6px] px-1.5 py-1 text-[12px] text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink"
-                  >
-                    <img
-                      src={source.image}
-                      alt=""
-                      className="source-avatar size-4 rounded-[4px]"
-                    />
-                    <span className="animated-underline">{source.name}</span>
-                    <span className="ml-auto font-mono text-[10.5px] text-ink-3">
-                      {source.domain}
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </>
-      ) : null}
-
-      {followUps.length > 0 ? (
-        <div className="mt-2.5">
-          <p className="font-medium text-[12px] text-ink-2">{followUpsLabel}</p>
-          <div className="mt-0.5 flex flex-col">
-            {followUps.map((text, i) => (
-              <button
-                key={text}
-                type="button"
-                onClick={() => onFollowUp?.(text, i)}
-                className="-mx-1.5 flex items-center gap-2 rounded-[7px] border-line border-b px-1.5 py-1.5 text-left text-[12.5px] text-ink transition-colors duration-100 hover:bg-hover-2"
-              >
-                <svg
-                  width="11"
-                  height="11"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="var(--ink-3)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="shrink-0"
-                  aria-hidden="true"
-                >
-                  <path d="M9 10l-5 5 5 5" />
-                  <path d="M20 4v7a4 4 0 0 1-4 4H4" />
-                </svg>
-                {text}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <div className="mt-1 -ml-1 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
+        <CopyButton text={children} />
+      </div>
     </div>
   )
 }
 
 /**
- * Copies the answer's markdown, and says so for a moment.
+ * Copies the message's markdown, and says so for a moment.
  *
- * The registry's row carried four buttons, of which this is the only one
- * with anything behind it here. Retry and the two ratings needed a handler
- * the thread does not have, and a button that does nothing when clicked is
- * worse than an absent one.
+ * The registry's row carried four buttons, of which this is the only one with
+ * anything behind it here. Retry and the two ratings needed a handler the
+ * thread does not have, and a button that does nothing when clicked is worse
+ * than an absent one.
  */
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
@@ -172,7 +51,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       type="button"
-      aria-label={copied ? 'Copied' : 'Copy answer'}
+      aria-label={copied ? 'Copied' : 'Copy message'}
       onClick={() => {
         void navigator.clipboard.writeText(text).then(() => {
           setCopied(true)

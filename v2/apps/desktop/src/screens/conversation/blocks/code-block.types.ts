@@ -1,17 +1,12 @@
-/** A single run of code within a diff row; `change` tints it as an add or del. */
-export interface CodePiece {
-  text: string
-  change?: 'add' | 'del'
+/** What the panel is showing, when the source can name it. */
+export interface CodeBlockProps {
+  lines: string[]
+  /**
+   * The fence's language, drawn as the panel's label.
+   *
+   * Optional because a fence does not have to declare one. There is no
+   * filename: markdown has nowhere to put one, and inventing a name for a
+   * snippet would be labelling it with a file that does not exist.
+   */
+  language?: string
 }
-
-/** One row of a unified diff: old and new line numbers, its kind, its pieces. */
-export interface DiffRow {
-  old: number | null
-  cur: number | null
-  type: 'ctx' | 'add' | 'del'
-  pieces: CodePiece[]
-}
-
-export type CodeBlockProps = {
-  filename: string
-} & ({ diff: DiffRow[]; lines?: never } | { lines: string[]; diff?: never })

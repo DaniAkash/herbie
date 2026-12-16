@@ -10,7 +10,6 @@ describe('message metadata', () => {
   for (const record of [
     { ...common, kind: 'user', text: 'Question' },
     { ...common, kind: 'say', text: 'Answer' },
-    { ...common, kind: 'explain', text: 'Research answer' },
   ] as TranscriptRecord[]) {
     test(`shows timing for a keyboard-focusable ${record.kind} block`, () => {
       const html = renderToStaticMarkup(

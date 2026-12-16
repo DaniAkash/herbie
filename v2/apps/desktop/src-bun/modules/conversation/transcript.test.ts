@@ -39,8 +39,9 @@ describe('the transcript', () => {
   test('keeps the payload a block was written with', () => {
     const transcript = openTranscript(workspace())
     const written = transcript.append('t_1', {
-      kind: 'show_tasks',
-      rows: [{ label: 'Draft', status: 'running', amount: '5' }],
+      kind: 'ask',
+      questions: [{ q: 'Which?', type: 'radio', options: ['a', 'b'] }],
+      answers: null,
     })
     const [read] = transcript.read(0)
     expect(read).toEqual(written)
