@@ -32,10 +32,9 @@ export { nextRun, type RoutineView }
  * controls worth having without a conversation: the switch and the bin.
  *
  * None of these draws anything. They change a row and hand back the facts,
- * and the agent reports the change with a card it already has: `show_work`
- * for a change, `explain` for a list, `recommend` to choose between
- * cadences, `ask` before deleting. That split is deliberate, because a new
- * block kind for this would say what four existing cards already say.
+ * and the agent tells the person what happened in its ordinary reply. The
+ * one exception is `ask`, before deleting, because that is the only thing
+ * here the agent must not decide on its own.
  */
 
 export const ROUTINE_TOOL_NAMES = [
@@ -109,9 +108,9 @@ export function routineTools(
         'List the work you already do for this person on a schedule, with ' +
         'when each one next runs and when it last ran. Call it before ' +
         'answering any question about what you do automatically, and ' +
-        'before changing a routine, because you need the id. Report the ' +
-        'result with explain: a short markdown table of name, when and ' +
-        'next, and put the obvious next moves in its follow-up questions.',
+        'before changing a routine, because you need the id. Put the ' +
+        'result in your reply as a markdown table of name, when and next, ' +
+        'and end with the obvious next moves.',
       inputSchema: schemaOf(listShape),
       execute: () => ({ routines: listRoutines(ctx.db, ctx.agentId, now()) }),
     },
@@ -124,10 +123,10 @@ export function routineTools(
         PLAIN_CADENCE +
         ' ' +
         PROMPT_ADVICE +
-        ' Report what you set up with show_work: one step, icon write, the ' +
-        "routine's name as the label and the word created as the chip. If " +
-        'the cadence is a real decision rather than something they already ' +
-        'said, offer it with recommend first instead of guessing.',
+        ' In your reply, name the routine you set up and when it will next ' +
+        'run. If the cadence is a real decision rather than something they ' +
+        'already said, use the ask tool to settle it first instead of ' +
+        'guessing.',
       inputSchema: schemaOf(createShape),
       execute: (input) => {
         const draft = parse(createShape, input)
@@ -166,7 +165,7 @@ export function routineTools(
         'what it does. Get the id from list_routines first. Send only what ' +
         'changes. ' +
         PLAIN_CADENCE +
-        ' Report it with show_work, icon write, chip updated.',
+        ' In your reply, name what changed and what it is now.',
       inputSchema: schemaOf(updateShape),
       execute: (input) => {
         const draft = parse(updateShape, input)
@@ -199,8 +198,8 @@ export function routineTools(
       description:
         'Turn a routine on or off without deleting it. Off means it stops ' +
         'running and keeps everything it knows, which is the right answer ' +
-        'when the person wants a pause rather than an end. A line of say is ' +
-        'enough to report this; it does not need a card.',
+        'when the person wants a pause rather than an end. One line in your ' +
+        'reply is enough to report this.',
       inputSchema: schemaOf(enabledShape),
       execute: (input) => {
         const draft = parse(enabledShape, input)
@@ -218,8 +217,8 @@ export function routineTools(
         'every time, using the ask tool: this cannot be undone and turning ' +
         'it off with set_routine_enabled is usually what the person ' +
         'actually wants. Say which one you mean and when it last ran, so ' +
-        'they are answering about the right one. Report it afterwards with ' +
-        'show_work, chip deleted.',
+        'they are answering about the right one. Confirm it afterwards in ' +
+        'your reply.',
       inputSchema: schemaOf(deleteShape),
       execute: (input) => {
         const draft = parse(deleteShape, input)
