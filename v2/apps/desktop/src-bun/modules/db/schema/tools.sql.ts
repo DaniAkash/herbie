@@ -13,6 +13,11 @@ import {
  * `kind` is stdio or http. A stdio server carries a command and arguments, an
  * http one carries a url. Both shapes live in one table because the UI edits
  * them through one form.
+ *
+ * `env` and `headers` hold whatever a server needs to authenticate, as json
+ * objects of string to string. They are stored as written, and a value put
+ * here is copied into the config file of every agent the server is switched
+ * on for.
  */
 export const mcpServers = sqliteTable('mcp_servers', {
   id: text('id').primaryKey(),
@@ -21,6 +26,10 @@ export const mcpServers = sqliteTable('mcp_servers', {
   /** The command for stdio, the url for http. */
   target: text('target').notNull(),
   args: text('args').notNull().default(''),
+  /** A json object of string to string, for stdio. */
+  env: text('env').notNull().default('{}'),
+  /** A json object of string to string, for http and sse. */
+  headers: text('headers').notNull().default('{}'),
   /** running | failed */
   status: text('status').notNull().default('running'),
 })

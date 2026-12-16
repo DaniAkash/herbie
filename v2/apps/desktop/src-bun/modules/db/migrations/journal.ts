@@ -16,6 +16,8 @@ import agentShape from './0007_add_agent_shape.sql' with { type: 'text' }
 
 import notifications from './0008_add_notifications.sql' with { type: 'text' }
 
+import serverAuth from './0009_add_mcp_server_auth.sql' with { type: 'text' }
+
 export interface Migration {
   readonly name: string
   readonly sql: string
@@ -51,4 +53,5 @@ export const MIGRATIONS: readonly Migration[] = [
     aliases: ['0006_add_agent_shape'],
   },
   { name: '0008_add_notifications', sql: notifications },
+  { name: '0009_add_mcp_server_auth', sql: serverAuth },
 ]

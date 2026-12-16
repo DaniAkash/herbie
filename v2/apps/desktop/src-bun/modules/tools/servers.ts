@@ -18,6 +18,9 @@ export interface ServerDraft {
   readonly kind: string
   readonly target: string
   readonly args: string
+  /** Stored as json text, which is the shape the column takes. */
+  readonly env: string
+  readonly headers: string
 }
 
 /** One agent's note about a config this build could not write. */
@@ -92,6 +95,8 @@ export function createServer(db: Db, draft: ServerDraft): McpServerRow {
       kind: draft.kind,
       target: draft.target,
       args: draft.args,
+      env: draft.env,
+      headers: draft.headers,
     })
     .run()
   // Nothing is linked here on purpose: access defaults to off, so a new
@@ -123,6 +128,8 @@ export async function updateServer(
       kind: after.kind,
       target: after.target,
       args: after.args,
+      env: after.env,
+      headers: after.headers,
     })
     .where(eq(mcpServers.id, before.id))
     .run()

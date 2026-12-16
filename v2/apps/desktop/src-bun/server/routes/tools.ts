@@ -9,6 +9,7 @@ import {
 import type { Deps } from '@bun/server/deps'
 import {
   accessBody,
+  authFitsKind,
   createServerBody,
   targetFitsKind,
   updateServerBody,
@@ -40,13 +41,23 @@ export function toolsRoute(deps: Deps) {
     })
     .post('/servers', zValidator('json', createServerBody), (c) => {
       const body = c.req.valid('json')
-      return c.json({ server: createServer(deps.db, body) }, 201)
+      const draft = {
+        ...body,
+        env: JSON.stringify(body.env),
+        headers: JSON.stringify(body.headers),
+      }
+      return c.json({ server: createServer(deps.db, draft) }, 201)
     })
     .patch('/servers/:id', zValidator('json', updateServerBody), async (c) => {
       const before = readServer(deps.db, c.req.param('id'))
       if (!before) return c.json({ error: 'no such server' }, 404)
 
-      const patch = c.req.valid('json')
+      const { env, headers, ...rest } = c.req.valid('json')
+      const patch = {
+        ...rest,
+        ...(env === undefined ? {} : { env: JSON.stringify(env) }),
+        ...(headers === undefined ? {} : { headers: JSON.stringify(headers) }),
+      }
       // Checked against the merged row rather than the body: a change to the
       // target alone arrives without the kind, and a change to the kind alone
       // arrives without the target.
@@ -54,6 +65,20 @@ export function toolsRoute(deps: Deps) {
       if (!targetFitsKind(merged.kind, merged.target)) {
         return c.json(
           { error: 'An http server needs an http or https url' },
+          400,
+        )
+      }
+      if (
+        !authFitsKind(merged.kind, {
+          env: JSON.parse(merged.env),
+          headers: JSON.parse(merged.headers),
+        })
+      ) {
+        return c.json(
+          {
+            error:
+              'A command server takes environment variables, a url server takes headers',
+          },
           400,
         )
       }
