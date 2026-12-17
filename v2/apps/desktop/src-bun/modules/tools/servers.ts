@@ -86,6 +86,22 @@ async function writeFor(
   return { agentId: holder.id, reason: result.reason ?? 'could not write' }
 }
 
+/**
+ * Whether another server already answers to this name.
+ *
+ * A config entry is keyed by the server's name rather than by its id, so two
+ * rows sharing a name write to the same entry: switching one on overwrites
+ * the other's command, and switching one off deletes the other's entry.
+ */
+export function nameTaken(db: Db, name: string, exceptId?: string): boolean {
+  const fold = (value: string) => value.trim().toLowerCase()
+  return db
+    .select()
+    .from(mcpServers)
+    .all()
+    .some((row) => fold(row.name) === fold(name) && row.id !== exceptId)
+}
+
 export function createServer(db: Db, draft: ServerDraft): McpServerRow {
   const id = slugFor(db, draft.name)
   db.insert(mcpServers)
@@ -136,7 +152,11 @@ export async function updateServer(
 
   const notes: LinkNote[] = []
   for (const holder of holders(db, before.id)) {
-    await writeFor(holder, before, false)
+    // A failed unlink is reported rather than dropped: the link that follows
+    // writes the new name and would leave the old entry behind, still
+    // holding the old command, with nothing on screen to say so.
+    const removed = await writeFor(holder, before, false)
+    if (removed) notes.push(removed)
     const note = await writeFor(holder, after, true)
     if (note) notes.push(note)
   }

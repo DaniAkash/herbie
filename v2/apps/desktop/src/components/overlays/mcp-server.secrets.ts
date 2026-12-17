@@ -26,11 +26,12 @@ export function parseSecrets(text: string, kind: SecretKind): Parsed {
     const trimmed = line.trim()
     if (trimmed.length === 0) continue
 
-    const at = trimmed.indexOf(separator)
-    const name = at === -1 ? '' : trimmed.slice(0, at).trim()
-    // The value keeps its own spacing after one separating space is taken
-    // off, because a secret that ends in a space is still that secret.
-    const value = at === -1 ? '' : trimmed.slice(at + 1).replace(/^ /, '')
+    // Sliced from the line rather than from the trimmed copy, because a
+    // secret that ends in a space is still that secret. The trimmed copy
+    // decides only whether the line is blank and what to report back.
+    const at = line.indexOf(separator)
+    const name = at === -1 ? '' : line.slice(0, at).trim()
+    const value = at === -1 ? '' : line.slice(at + 1).replace(/^ /, '')
 
     if (name.length === 0) return { secrets: {}, bad: trimmed }
     secrets[name] = value

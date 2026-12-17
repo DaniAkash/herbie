@@ -34,12 +34,14 @@ describe('adding a server', () => {
     })
   })
 
-  test('a second server of the same name gets its own id', async () => {
+  test('two names that read the same still get their own ids', async () => {
     await createFiles()
-    await createFiles()
+    // Names are unique, but the id is a slug of the name, so two different
+    // names can still want the same one.
+    expect((await createFiles({ name: 'files!' })).status).toBe(201)
 
     const listed = await (await h.send('GET', '/api/tools')).json()
-    expect(listed.servers.map((s: { id: string }) => s.id)).toEqual([
+    expect(listed.servers.map((s: { id: string }) => s.id).sort()).toEqual([
       'files',
       'files-2',
     ])
@@ -153,5 +155,47 @@ describe('removing a server', () => {
     expect((await h.send('DELETE', '/api/tools/servers/ghost')).status).toBe(
       404,
     )
+  })
+})
+
+describe('what a name has to be', () => {
+  test('a second server cannot take a name that is already in use', async () => {
+    await createFiles()
+
+    const again = await createFiles()
+
+    expect(again.status).toBe(409)
+    const listed = await (await h.send('GET', '/api/tools')).json()
+    expect(listed.servers).toHaveLength(1)
+  })
+
+  test('the same name in another case is the same name', async () => {
+    await createFiles()
+    expect((await createFiles({ name: 'FILES' })).status).toBe(409)
+  })
+
+  test('renaming onto another server is refused', async () => {
+    await createFiles()
+    await createFiles({ name: 'notes' })
+
+    const renamed = await h.send('PATCH', '/api/tools/servers/notes', {
+      name: 'files',
+    })
+
+    expect(renamed.status).toBe(409)
+    const listed = await (await h.send('GET', '/api/tools')).json()
+    expect(listed.servers.map((s: { name: string }) => s.name).sort()).toEqual([
+      'files',
+      'notes',
+    ])
+  })
+
+  test('a server keeping its own name is not refused', async () => {
+    await createFiles()
+    const same = await h.send('PATCH', '/api/tools/servers/files', {
+      name: 'files',
+      target: 'bunx',
+    })
+    expect(same.status).toBe(200)
   })
 })

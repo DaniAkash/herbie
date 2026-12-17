@@ -51,3 +51,22 @@ describe('showing it back', () => {
     expect(readSecrets('{"A":"b"}')).toEqual({ A: 'b' })
   })
 })
+
+describe('whitespace inside a secret', () => {
+  test('a value keeps a trailing space, because the secret has one', () => {
+    const { secrets, bad } = parseSecrets('TOKEN=abc ', 'env')
+    expect(bad).toBeNull()
+    expect(secrets.TOKEN).toBe('abc ')
+  })
+
+  test('a header value keeps its trailing space too', () => {
+    const { secrets } = parseSecrets('Authorization: Bearer abc ', 'headers')
+    expect(secrets.Authorization).toBe('Bearer abc ')
+  })
+
+  test('a line indented by hand still reads as its name and value', () => {
+    const { secrets, bad } = parseSecrets('   TOKEN=abc', 'env')
+    expect(bad).toBeNull()
+    expect(secrets.TOKEN).toBe('abc')
+  })
+})

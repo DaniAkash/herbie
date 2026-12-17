@@ -6,14 +6,19 @@ import { ChevronLeft } from '@/components/animate-ui/icons/chevron-left'
 import { TextField } from '@/components/form/TextField'
 import { DeleteServerDialog } from '@/components/overlays/DeleteServerDialog'
 import {
+  Footer,
+  failureOf,
+  KindToggle,
+  Message,
+  Secrets,
+  Target,
+} from '@/components/overlays/mcp-server.components'
+import {
   parseSecrets,
   readSecrets,
   writeSecrets,
 } from '@/components/overlays/mcp-server.secrets'
 import { Overlay } from '@/components/shell/Overlay'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { cn } from '@/lib/utils'
 import {
   type ToolsResponse,
   useCreateServer,
@@ -50,7 +55,7 @@ function Shell({ children, tone }: { children: string; tone?: 'bad' }) {
 }
 
 type Server = ToolsResponse['servers'][number]
-type Kind = 'stdio' | 'http'
+export type Kind = 'stdio' | 'http'
 
 /**
  * Why Save is unavailable, or null when it is not.
@@ -108,7 +113,16 @@ function ServerForm({ existing }: { existing?: Server }) {
 
   const blocked = blockedBecause(name, kind, target, secrets)
   const saving = create.isPending || update.isPending
-  const failed = create.isError || update.isError || remove.isError
+  const failure = failureOf(create, update, remove)
+
+  // The field is shared and the two kinds read it with different separators,
+  // so text written for one reads as a bad line in the other and blocks the
+  // switch it was never about.
+  const changeKind = (next: Kind) => {
+    if (next === kind) return
+    setKind(next)
+    setSecrets('')
+  }
 
   const backToTools = () => navigate({ to: '.', search: openOverlay('tools') })
 
@@ -181,7 +195,7 @@ function ServerForm({ existing }: { existing?: Server }) {
       <div className="grid gap-3.5">
         <TextField label="Name" value={name} onChange={setName} />
 
-        <KindToggle kind={kind} onChange={setKind} />
+        <KindToggle kind={kind} onChange={changeKind} />
 
         <Target
           kind={kind}
@@ -193,7 +207,7 @@ function ServerForm({ existing }: { existing?: Server }) {
 
         <Secrets kind={kind} value={secrets} onChange={setSecrets} />
 
-        <Message failed={failed} blocked={blocked} />
+        <Message failure={failure} blocked={blocked} />
       </div>
 
       {existing ? (
@@ -208,163 +222,5 @@ function ServerForm({ existing }: { existing?: Server }) {
         />
       ) : null}
     </Overlay>
-  )
-}
-
-function KindToggle({
-  kind,
-  onChange,
-}: {
-  kind: Kind
-  onChange: (next: Kind) => void
-}) {
-  return (
-    <div>
-      <span className="mb-1.5 block font-medium text-[12.5px] text-ink-2">
-        Kind
-      </span>
-      <div className="inline-flex w-full gap-0.5 rounded-full bg-field p-0.5 shadow-hairline">
-        {(['stdio', 'http'] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => onChange(k)}
-            aria-pressed={kind === k}
-            className={cn(
-              'flex-1 rounded-full px-3 py-1 font-medium text-[12.5px] transition-colors duration-150 ease-out',
-              kind === k
-                ? 'bg-surface text-ink shadow-xs'
-                : 'text-ink-3 hover:text-ink',
-            )}
-          >
-            {k === 'stdio' ? 'Command' : 'URL'}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/** One column, two shapes: a command with its arguments, or a url. */
-function Target({
-  kind,
-  target,
-  args,
-  onTarget,
-  onArgs,
-}: {
-  kind: Kind
-  target: string
-  args: string
-  onTarget: (next: string) => void
-  onArgs: (next: string) => void
-}) {
-  if (kind === 'http') {
-    return <TextField label="URL" value={target} onChange={onTarget} />
-  }
-  return (
-    <>
-      <TextField label="Command" value={target} onChange={onTarget} />
-      <TextField label="Arguments" value={args} onChange={onArgs} />
-    </>
-  )
-}
-
-/**
- * Whatever the server needs to authenticate, as one pair per line.
- *
- * A textarea rather than a row of fields because the number of pairs is not
- * known, and because pasting a block of them is how people actually have
- * them to hand.
- */
-function Secrets({
-  kind,
-  value,
-  onChange,
-}: {
-  kind: Kind
-  value: string
-  onChange: (next: string) => void
-}) {
-  const stdio = kind === 'stdio'
-  return (
-    <div>
-      <span className="mb-1.5 block font-medium text-[12.5px] text-ink-2">
-        {stdio ? 'Environment' : 'Headers'}
-      </span>
-      <Textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={stdio ? 'NAME=value' : 'Name: value'}
-        spellCheck={false}
-        className="min-h-20 font-mono text-[12.5px]"
-      />
-      <p className="mt-1.5 text-[12px] text-ink-3">
-        One per line. Stored as written and copied into the config file of every
-        agent this server is switched on for.
-      </p>
-    </div>
-  )
-}
-
-/** A refused write outranks an unfinished field, because it is news. */
-function Message({
-  failed,
-  blocked,
-}: {
-  failed: boolean
-  blocked: string | null
-}) {
-  if (failed) {
-    return (
-      <p className="text-[12.5px] text-red">That did not save. Try again.</p>
-    )
-  }
-  if (blocked) return <p className="text-[12.5px] text-ink-3">{blocked}</p>
-  return null
-}
-
-function Footer({
-  removable,
-  removing,
-  saving,
-  blocked,
-  onRemove,
-  onSave,
-}: {
-  removable: boolean
-  removing: boolean
-  saving: boolean
-  blocked: boolean
-  onRemove: () => void
-  onSave: () => void
-}) {
-  return (
-    <>
-      {removable ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="mr-auto text-red"
-          disabled={removing}
-          onClick={onRemove}
-        >
-          Remove
-        </Button>
-      ) : null}
-      <Link to="." search={openOverlay('tools')}>
-        <Button size="sm" variant="ghost">
-          Cancel
-        </Button>
-      </Link>
-      <Button
-        size="sm"
-        variant="primary"
-        disabled={blocked || saving}
-        onClick={onSave}
-      >
-        {saving ? 'Saving...' : 'Save'}
-      </Button>
-    </>
   )
 }
