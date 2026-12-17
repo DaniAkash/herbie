@@ -15,7 +15,7 @@ import type { TranscriptRecord } from '@bun/shared/transcript'
 
 /** Set when the record carried the agent's own words, for the body. */
 function wordsOf(record: TranscriptRecord): string | null {
-  if (record.kind === 'say' || record.kind === 'explain') return record.text
+  if (record.kind === 'say') return record.text
   if (record.kind === 'permission') return record.detail || record.toolName
   if (record.kind === 'ask') return record.questions[0]?.q ?? null
   if (record.kind === 'error') return record.text

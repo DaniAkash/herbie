@@ -3,69 +3,26 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writeBrief } from '@bun/modules/conversation/brief'
-import {
-  explainShape,
-  recommendShape,
-  showCodeShape,
-} from '@bun/modules/conversation/reporting.schemas'
+import { askShape } from '@bun/modules/conversation/reporting.schemas'
 
-const source = (href: string) => ({
-  text: 'An answer.',
-  sources: [{ name: 'A', domain: 'a.io', href }],
+const question = (options: string[]) => ({
+  questions: [{ q: 'Which?', type: 'radio' as const, options }],
 })
 
-const option = (label: string, recommended?: boolean) => ({
-  label,
-  detail: 'What it means.',
-  confidence: 'fair' as const,
-  ...(recommended === true ? { recommended: true } : {}),
-})
-
-describe('what the agent is allowed to report', () => {
-  test('takes web links and refuses every other scheme', () => {
-    expect(explainShape.safeParse(source('https://a.io/x')).success).toBe(true)
-    expect(explainShape.safeParse(source('http://a.io/x')).success).toBe(true)
-    expect(explainShape.safeParse(source('javascript:alert(1)')).success).toBe(
-      false,
-    )
-    expect(explainShape.safeParse(source('file:///etc/passwd')).success).toBe(
-      false,
-    )
+describe('what the agent is allowed to ask', () => {
+  test('wants a real choice, and not more than six', () => {
+    expect(askShape.safeParse(question(['a'])).success).toBe(false)
+    expect(askShape.safeParse(question(['a', 'b'])).success).toBe(true)
+    expect(
+      askShape.safeParse(question(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).success,
+    ).toBe(false)
   })
 
-  test('wants exactly one of code or diff, filled', () => {
-    const row = { old: 1, cur: 1, type: 'ctx' as const, text: 'a' }
-    expect(showCodeShape.safeParse({ filename: 'a.ts' }).success).toBe(false)
+  test('refuses an argument nobody declared', () => {
     expect(
-      showCodeShape.safeParse({ filename: 'a.ts', code: '', diff: [] }).success,
-    ).toBe(false)
-    expect(
-      showCodeShape.safeParse({ filename: 'a.ts', code: 'x', diff: [row] })
+      askShape.safeParse({ ...question(['a', 'b']), title: 'Pick one' })
         .success,
     ).toBe(false)
-    expect(
-      showCodeShape.safeParse({ filename: 'a.ts', code: 'x' }).success,
-    ).toBe(true)
-    expect(
-      showCodeShape.safeParse({ filename: 'a.ts', diff: [row] }).success,
-    ).toBe(true)
-  })
-
-  test('wants exactly one recommended option', () => {
-    const of = (...options: ReturnType<typeof option>[]) => ({
-      title: 'Which?',
-      options,
-    })
-    expect(recommendShape.safeParse(of(option('a'), option('b'))).success).toBe(
-      false,
-    )
-    expect(
-      recommendShape.safeParse(of(option('a', true), option('b', true)))
-        .success,
-    ).toBe(false)
-    expect(
-      recommendShape.safeParse(of(option('a', true), option('b'))).success,
-    ).toBe(true)
   })
 })
 

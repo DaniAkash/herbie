@@ -186,13 +186,6 @@ function apply(state: ThreadState, record: TranscriptRecord): ThreadState {
     // Everything the person simply reads.
     case 'user':
     case 'say':
-    case 'explain':
-    case 'show_work':
-    case 'show_tasks':
-    case 'show_code':
-    case 'recommend':
-    case 'show_context':
-    case 'show_insight':
       return { ...state, records: [...state.records, record] }
 
     default:

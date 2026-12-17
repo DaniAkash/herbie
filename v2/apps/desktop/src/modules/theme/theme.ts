@@ -35,7 +35,7 @@ function getChoice(): Theme {
   return choice
 }
 
-export function isDark(): boolean {
+function isDark(): boolean {
   const current = getChoice()
   if (current !== 'system') return current === 'dark'
   return window.matchMedia(SYSTEM_DARK).matches
@@ -70,7 +70,7 @@ export function setTheme(next: Theme): void {
   paint()
 }
 
-export function subscribeToTheme(onChange: () => void): () => void {
+function subscribeToTheme(onChange: () => void): () => void {
   listeners.add(onChange)
   return () => {
     listeners.delete(onChange)

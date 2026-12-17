@@ -11,7 +11,3 @@ export function webHref(href: string | undefined): string | undefined {
   if (href === undefined) return undefined
   return /^https?:\/\//i.test(href) ? href : undefined
 }
-
-export function countedSources(count: number): string {
-  return count === 1 ? '1 source' : `${count} sources`
-}

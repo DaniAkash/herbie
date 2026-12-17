@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import type { Components } from 'streamdown'
 import { webHref } from '@/screens/conversation/blocks/answer-text.helpers'
+import { CodeBlock } from '@/screens/conversation/blocks/CodeBlock'
 
 /**
  * Every element the answer can contain, drawn in Herbie's own type scale.
@@ -57,15 +58,21 @@ export const MARKDOWN: Components = {
       {children}
     </code>
   ),
-  // The child `code` is the same override as an inline span, because without
-  // a highlighter plugin a fence falls back to it. Its chip padding and fill
-  // are undone here rather than conditionally applied there, so inline code
-  // keeps one definition and the block is a block.
-  pre: ({ children }: Slot) => (
-    <pre className="my-2 overflow-x-auto rounded-[8px] bg-inset p-2.5 font-mono text-[12px] text-ink-2 leading-[1.55] shadow-hairline [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[12px]">
-      {children}
-    </pre>
-  ),
+  pre: ({ children }: Slot) => {
+    const fence = fenceOf(children)
+    // Raw HTML in markdown can produce a `pre` that is not a fence, and that
+    // one has no lines to number. Its chip padding and fill are undone here
+    // rather than conditionally applied on the inline override, so inline
+    // code keeps one definition and the block is a block.
+    if (!fence) {
+      return (
+        <pre className="my-2 overflow-x-auto rounded-[8px] bg-inset p-2.5 font-mono text-[12px] text-ink-2 leading-[1.55] shadow-hairline [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[12px]">
+          {children}
+        </pre>
+      )
+    }
+    return <CodeBlock lines={fence.lines} language={fence.language} />
+  },
   blockquote: ({ children }: Slot) => (
     <blockquote className="my-2 border-line border-l-2 pl-2.5 text-ink-2">
       {children}
@@ -85,4 +92,29 @@ export const MARKDOWN: Components = {
       {children}
     </td>
   ),
+}
+
+/**
+ * The fence inside a `pre`, when that is what it is.
+ *
+ * Markdown gives a fence as a single `code` child carrying `language-x` and
+ * one string. Reading it back out is what lets a fence render as the panel
+ * with its gutter and its copy button rather than as bordered text.
+ */
+function fenceOf(
+  children: ReactNode,
+): { lines: string[]; language?: string } | null {
+  const only = Array.isArray(children) ? children[0] : children
+  if (!isValidElement<{ className?: string; children?: ReactNode }>(only)) {
+    return null
+  }
+  const body = only.props.children
+  const text = typeof body === 'string' ? body : null
+  if (text === null) return null
+
+  const language = /language-([\w+#-]+)/.exec(only.props.className ?? '')?.[1]
+  return {
+    lines: text.replace(/\n$/, '').split('\n'),
+    ...(language ? { language } : {}),
+  }
 }

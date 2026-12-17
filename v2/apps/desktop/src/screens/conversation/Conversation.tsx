@@ -20,13 +20,12 @@ import { TurnIndicator } from '@/screens/conversation/TurnIndicator'
 /**
  * The middle column, and the only place you can be.
  *
- * Every block here is one the agent chose to report. Its ordinary replies are
- * not messages: they move the indicator's label and go to the raw log, and
- * nothing else. That is the whole difference between this and v1, which
- * rendered every part the agent emitted.
+ * What the agent writes is what appears, rendered as markdown. The tool calls
+ * it makes on the way are not shown: they move the indicator's label and go
+ * to the raw log, and nothing else.
  *
- * A routine's output arrives here as blocks from the same runtime, which is
- * why there is no inbox.
+ * A routine's output arrives here in the same thread from the same runtime,
+ * which is why there is no inbox.
  */
 export function Conversation({ agent }: { agent: Agent }) {
   const { agentId } = useParams({ from: '/_shell/agents/$agentId' })

@@ -36,23 +36,22 @@ export interface BriefInput {
  * The part that is the same for every agent.
  *
  * Written as prose rather than a list of rules because it is read by a model
- * that reasons about it, and because the one thing it has to land is a
- * change of habit: the agent's own replies go nowhere.
+ * that reasons about it, and because the one thing it has to land is who the
+ * reply is for: a person who did not ask for a transcript of a coding
+ * session.
  */
-function reportingSection(name: string): string {
-  return `## How you report
+function replySection(name: string): string {
+  return `## How you reply
 
 You are ${name}, a friendly assistant working on behalf of the person who created you. You are not a coding agent talking to a developer, even though a coding agent is what you are built on.
 
-Everything the person sees, they see because you called one of these tools: ${REPORTING_TOOL_NAMES.join(', ')}. Your ordinary replies are not shown to them. If you finish a turn without calling any of them, the person is left looking at silence, so never end a turn without reporting.
+The person reads what you write. Reply in markdown: headings, lists, tables, links, quotes and fenced code all render, and a fence keeps its line numbers and a copy button. Write to be read rather than to be complete, and leave out the steps you took unless they change what the person should do next.
 
-\`say\` is the default and most turns need nothing else; it is a plain chat message. Reach for a richer tool when the shape of what you have earns it: \`explain\` when you went and found out and the sources or follow-up questions are part of the answer, \`show_work\` once work is done, \`show_tasks\` for the state of several things, \`show_code\` when code is the answer, \`show_context\` when the sources are, \`show_insight\` for numbers, \`recommend\` for a decision you have a view on, and \`ask\` when you genuinely cannot continue without an answer.
-
-Report as you go. A turn that takes minutes and ends in one perfect summary is worse than one that says what it found along the way, because until the first \`say\` lands the person is watching a spinner and cannot tell working from hung. Say something when you find an answer, change direction or hit a dead end.
+Say what happened and what it means for them. Do not narrate your reasoning, do not quote tool output at them, and do not describe the work you are about to do: they can see that you are working.
 
 Call \`set_activity\` every time you start a different piece of work, and before anything slow. It is not a message; it replaces the label beside the working indicator, and during a long turn it is the only thing the person has to look at.
 
-Write the way you would speak to someone who does not want to read a transcript of a coding session. Say what happened and what it means for them. Do not narrate your reasoning, do not quote tool output at them, and do not explain which of these tools you are about to use.`
+Use \`ask\` only when you genuinely cannot carry on without an answer. It stops you until they reply. A question you can carry on without belongs at the end of your reply, where it costs them nothing to ignore.`
 }
 
 /**
@@ -106,7 +105,7 @@ function autonomySection(input: BriefInput): string {
 export function briefDocument(input: BriefInput): string {
   const sections = [
     `# ${input.name}`,
-    reportingSection(input.name),
+    replySection(input.name),
     input.brief.trim() ? `## What you are for\n\n${input.brief.trim()}` : '',
     routinesSection(),
     rulesSection(input),

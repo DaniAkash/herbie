@@ -119,7 +119,9 @@ function bubbleSurfaceClass(
   return cn(
     'pointer-events-none absolute inset-0 -z-10 rounded-[inherit]',
     align === 'end' ? 'origin-bottom-right' : 'origin-bottom-left',
-    variant === 'danger' ? 'bg-red/10' : 'bg-hover',
+    variant === 'danger' && 'bg-red/10',
+    variant === 'tint' && 'bg-accent-tint',
+    variant === 'soft' && 'bg-hover',
   )
 }
 

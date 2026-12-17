@@ -47,9 +47,9 @@ export function writeRecord(
 /**
  * Whether a record is something the person sees as a block.
  *
- * The lifecycle and activity records are not, which is what makes "this turn
- * reported nothing" a question worth asking: a turn that only set its
- * activity label has still left the person looking at silence.
+ * The lifecycle and activity records are not, which is what the quiet clock
+ * turns on: a turn that only moved its activity label has still left the
+ * person with nothing to read.
  */
 export function isBlock(kind: DraftRecord['kind']): boolean {
   return !(

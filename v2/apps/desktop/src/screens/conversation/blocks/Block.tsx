@@ -6,20 +6,13 @@ import {
 } from '@/components/agent/MessageBubble'
 import { cn } from '@/lib/utils'
 import { Ask } from '@/screens/conversation/blocks/Ask'
-import { Code } from '@/screens/conversation/blocks/Code'
-import { Context } from '@/screens/conversation/blocks/Context'
-import { Explain } from '@/screens/conversation/blocks/Explain'
-import { Insight } from '@/screens/conversation/blocks/Insight'
 import { MessageMetadata } from '@/screens/conversation/blocks/MessageMetadata'
 import { Permission } from '@/screens/conversation/blocks/Permission'
-import { Recommendation } from '@/screens/conversation/blocks/Recommendation'
 import { Say } from '@/screens/conversation/blocks/Say'
-import { Tasks } from '@/screens/conversation/blocks/Tasks'
-import { Work } from '@/screens/conversation/blocks/Work'
 import type { ThreadState } from '@/screens/conversation/conversation.reducer'
 
 /**
- * One record, as the component the agent chose by calling a tool.
+ * One record, as the thing that draws it.
  *
  * The switch is exhaustive over the renderable kinds. The lifecycle records
  * never reach it: the reducer keeps them out of `records` because they move
@@ -82,20 +75,6 @@ function renderBlock({
 
     case 'say':
       return <Say record={record} />
-    case 'explain':
-      return <Explain record={record} />
-    case 'show_work':
-      return <Work record={record} />
-    case 'show_tasks':
-      return <Tasks record={record} />
-    case 'show_code':
-      return <Code record={record} />
-    case 'recommend':
-      return <Recommendation record={record} />
-    case 'show_context':
-      return <Context record={record} />
-    case 'show_insight':
-      return <Insight record={record} />
 
     case 'ask':
       return (
@@ -156,12 +135,7 @@ function Bubble({
           {who}
         </div>
         <MessageBubble variant={mine ? 'tint' : variant}>
-          <MessageBubbleContent
-            className={cn(
-              'max-w-[560px]',
-              mine && 'dark:text-[#28241f] dark:[--muted:#f3f0e9]',
-            )}
-          >
+          <MessageBubbleContent className="max-w-[560px]">
             {record.text}
           </MessageBubbleContent>
         </MessageBubble>

@@ -103,7 +103,6 @@ export function startTurn(
     startedAt: Date.now(),
     phase: 'thinking',
     activity: 'Thinking',
-    reported: 0,
     text: '',
     steps: 0,
     lastBlockAt: Date.now(),
@@ -245,11 +244,12 @@ function unresumable(text: string): boolean {
 }
 
 /**
- * What a stream part means for the live indicator, and nothing else.
+ * What a stream part means for the turn.
  *
- * No part becomes a message. A `tool-call` is the signal that the agent has
- * stopped thinking and started doing, and the only reason its name is read is
- * to label the indicator when the agent has not labelled it itself.
+ * Text is kept rather than drawn: it accumulates here and is written as one
+ * record when the turn settles. A `tool-call` is the signal that the agent
+ * has stopped thinking and started doing, and the only reason its name is
+ * read is to label the indicator when the agent has not labelled it itself.
  */
 function observe(db: Db, session: AgentSession, part: unknown): void {
   const current = session.current
@@ -280,17 +280,19 @@ function promote(
 }
 
 /**
- * Closes the turn, and refuses to leave the person with silence.
+ * Closes the turn, writing down what the agent said.
  *
- * A turn that reported nothing is the one obvious failure mode of a contract
- * carried by tool descriptions, so its final assistant text is promoted into
- * a `say` block, marked as having come from the fallback. The mark matters:
- * if this fires often the contract is not landing, and a quiet fallback would
- * hide that while looking like it worked.
+ * One record rather than one per chunk, because the transcript is append only
+ * and a message that grew in place would have to rewrite the line it is on.
  *
- * Only on a turn that ran to its end. A turn that was cancelled or that
- * failed has already said so, and telling the person there was nothing to
- * report would describe the wrong thing as the problem.
+ * Only on a turn that ran to its end. A cancelled or failed turn has already
+ * said so, and a half finished sentence filed as the agent's answer reads as
+ * though it meant to stop there.
+ *
+ * Nothing is written when there is nothing to write. A turn can legitimately
+ * end without a word, having only asked for permission or been denied it, and
+ * those blocks are the turn's content. Inventing a sentence to fill the gap
+ * would put words in the agent's mouth.
  */
 async function settleTurn(
   db: Db,
@@ -300,21 +302,15 @@ async function settleTurn(
   const current = session.current
   if (!current) return
 
-  if (current.reported === 0 && reason === 'stop') {
+  if (reason === 'stop') {
     const text = current.text.trim()
-    write(db, session, {
-      kind: 'say',
-      text:
-        text.length > 0
-          ? text
-          : 'I finished without anything to report. Ask me again and I will say what I found.',
-      fallback: true,
-    })
-    log.warn('turn reported nothing, promoted its own text', {
-      agent: session.agentId,
-      turn: current.id,
-      hadText: text.length > 0,
-    })
+    if (text.length > 0) write(db, session, { kind: 'say', text })
+    else {
+      log.debug('turn ended without a word', {
+        agent: session.agentId,
+        turn: current.id,
+      })
+    }
   }
 
   const usage = session.provider.getUsage(
