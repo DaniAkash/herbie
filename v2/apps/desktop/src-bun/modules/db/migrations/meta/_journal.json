@@ -64,6 +64,13 @@
       "when": 1794646462542,
       "tag": "0008_add_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797418958652,
+      "tag": "0009_add_mcp_server_auth",
+      "breakpoints": true
     }
   ]
 }

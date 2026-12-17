@@ -16,6 +16,24 @@ type AccessPatched = InferResponseType<
   Client['api']['tools']['access'][':agentId']['$patch'],
   200
 >
+type CreateServerBody = InferRequestType<
+  Client['api']['tools']['servers']['$post']
+>['json']
+type CreatedServer = InferResponseType<
+  Client['api']['tools']['servers']['$post'],
+  201
+>
+type UpdateServerBody = InferRequestType<
+  Client['api']['tools']['servers'][':id']['$patch']
+>['json']
+type UpdatedServer = InferResponseType<
+  Client['api']['tools']['servers'][':id']['$patch'],
+  200
+>
+type DeletedServer = InferResponseType<
+  Client['api']['tools']['servers'][':id']['$delete'],
+  200
+>
 
 /** The shared library. Defined once, switched on per agent. */
 export const useTools = createQuery<ToolsResponse>({
@@ -99,4 +117,50 @@ export const useSetToolAccess = createMutation({
     queryClient.invalidateQueries({
       queryKey: useToolAccess.getKey({ agentId }),
     }),
+})
+
+const refreshLibrary = () =>
+  queryClient.invalidateQueries({ queryKey: useTools.getKey() })
+
+export const useCreateServer = createMutation({
+  mutationFn: async (body: CreateServerBody) => {
+    const client = await api()
+    return parseResponse<CreatedServer>(
+      await client.api.tools.servers.$post({ json: body }),
+    )
+  },
+  onSuccess: refreshLibrary,
+})
+
+export const useUpdateServer = createMutation({
+  mutationFn: async ({ id, ...body }: UpdateServerBody & { id: string }) => {
+    const client = await api()
+    return parseResponse<UpdatedServer>(
+      await client.api.tools.servers[':id'].$patch({
+        param: { id },
+        json: body,
+      }),
+    )
+  },
+  onSuccess: refreshLibrary,
+})
+
+/**
+ * Removes a server, and the switches that pointed at it.
+ *
+ * The access query is invalidated as well as the library, because the server
+ * going takes every agent's row for it with it, and a Permissions tab left
+ * open would otherwise keep drawing a switch for something that is gone.
+ */
+export const useDeleteServer = createMutation({
+  mutationFn: async ({ id }: { id: string }) => {
+    const client = await api()
+    return parseResponse<DeletedServer>(
+      await client.api.tools.servers[':id'].$delete({ param: { id } }),
+    )
+  },
+  onSuccess: () => {
+    refreshLibrary()
+    queryClient.invalidateQueries({ queryKey: useToolAccess.getKey() })
+  },
 })

@@ -40,6 +40,12 @@ export function ToolsOverlay() {
       {data ? (
         <>
           <PanelSection label="MCP servers">
+            {data.servers.length === 0 ? (
+              <p className="py-1 text-ink-3">
+                No servers yet. Add one and it is available to every agent you
+                switch it on for.
+              </p>
+            ) : null}
             {data.servers.map((server) => (
               <PanelRow
                 key={server.id}
@@ -83,6 +89,9 @@ export function ToolsOverlay() {
             label="Skills"
             note="Markdown files on disk. Ask an agent to write one for you."
           >
+            {data.skills.length === 0 ? (
+              <p className="py-1 text-ink-3">No skills yet.</p>
+            ) : null}
             {data.skills.map((skill) => (
               <PanelRow key={skill.id} k={skill.name} v={skill.description} />
             ))}

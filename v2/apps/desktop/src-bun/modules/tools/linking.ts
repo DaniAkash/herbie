@@ -47,15 +47,68 @@ function splitArgs(line: string): string[] {
   return out
 }
 
+/**
+ * Reads a stored secret map, treating anything unreadable as empty.
+ *
+ * A row whose json cannot be parsed is a row written by something other than
+ * this code, and refusing to link at all would take the server away from
+ * every agent holding it over a field it may not even use.
+ */
+function secretsOf(raw: string): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    // An array is an object and is not a map, so it is checked for by name
+    // rather than left to pass through as one.
+    if (typeof parsed !== 'object' || parsed === null) return {}
+    if (Array.isArray(parsed)) return {}
+    return parsed as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+
+/** Spread in only when filled, so a server with no secrets writes no field. */
+function only(
+  field: 'env' | 'headers',
+  secrets: Record<string, string>,
+): Record<string, Record<string, string>> {
+  return Object.keys(secrets).length === 0 ? {} : { [field]: secrets }
+}
+
 function toSpec(row: McpServerRow) {
   if (row.kind === 'http' || row.kind === 'sse') {
-    return { transport: row.kind, url: row.target } as const
+    return {
+      transport: row.kind,
+      url: row.target,
+      ...only('headers', secretsOf(row.headers)),
+    } as const
   }
   return {
     transport: 'stdio',
     command: row.target,
     args: splitArgs(row.args),
+    ...only('env', secretsOf(row.env)),
   } as const
+}
+
+/**
+ * Takes any stored secret back out of a message before it is reported.
+ *
+ * The reason comes from whatever the config writer threw, and a writer that
+ * quotes the document it failed on would put a token into a log file and
+ * into the window. Replacing the values this row is carrying is cheap and
+ * means the leak cannot happen even once.
+ */
+function withoutSecrets(reason: string, row: McpServerRow): string {
+  const values = [
+    ...Object.values(secretsOf(row.env)),
+    ...Object.values(secretsOf(row.headers)),
+  ].filter((value) => value.length > 0)
+
+  return values.reduce(
+    (text, value) => text.split(value).join('[redacted]'),
+    reason,
+  )
 }
 
 /**
@@ -111,7 +164,8 @@ export async function setServerAccess(input: {
     }
     return { linked: true }
   } catch (cause) {
-    const reason = cause instanceof Error ? cause.message : 'could not write'
+    const raw = cause instanceof Error ? cause.message : 'could not write'
+    const reason = withoutSecrets(raw, input.server)
     log.warn('server access not written', {
       server: input.server.name,
       agent,
